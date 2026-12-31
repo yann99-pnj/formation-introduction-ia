@@ -1,0 +1,426 @@
+@part L'idée | De quoi parle-t-on ?
+# quoi | Qu'est-ce que l'IA ? | Un mot, plusieurs machines
+lead: Un programme bat le champion du monde d'échecs, et ne sait pas reconnaître une chaise. Un autre reconnaît la chaise, et perd au morpion. « Intelligent » ne veut pas dire la même chose deux fois.
+but: Situer les grandes familles de l'IA et leur histoire.
+prep: Des bases de Python. Aucune connaissance en IA.
+@sim hero
+Un robot cherche la sortie. Rien n'est appris ici, aucune donnée, et pourtant le comportement paraît malin. Pousse le curseur au bout, puis compare « En largeur » et « A* » : un chemin aussi court, pour deux fois moins de cases visitées environ. **Une bonne estimation vaut mieux qu'un ordinateur plus rapide.**
+## Une définition utile
+On parle d'IA quand une machine choisit des actions pour atteindre un but, dans une situation que le programmeur n'a pas décrite cas par cas. Il y a trois grandes manières d'y arriver.
+@table Manière | On donne | La machine
+Chercher | Les règles du monde | Explore les possibilités
+Raisonner | Des connaissances | En tire des conclusions
+Apprendre | Des exemples, ou des essais | En tire les règles
+@end
+L'apprentissage automatique est **une partie** de l'IA. Les réseaux de neurones sont une partie de l'apprentissage.
+## Quelques dates
+@table Année | Événement
+1950 | Turing propose son test : converser sans qu'on devine la machine
+1956 | Conférence de Dartmouth : le nom « intelligence artificielle »
+Années 1970 et fin 1980 | Deux « hivers » : trop de promesses, moins d'argent
+1997 | Deep Blue bat Kasparov : surtout de la recherche
+2012 | Un réseau profond domine la reconnaissance d'images
+2016 | AlphaGo bat Lee Sedol au go : recherche **et** apprentissage
+2017 | Le Transformer, base des modèles de langage
+2022 | ChatGPT met ces modèles dans toutes les mains
+@end
+> Chaque succès a d'abord été appelé « IA », puis « simple programme » une fois compris. Garde l'habitude inverse : **demande comment ça marche avant d'être impressionné.**
+? Un thermostat est-il une IA ? | Il perçoit et agit pour un but, mais sa règle est écrite d'avance pour chaque cas. La plupart des gens disent non. La frontière est floue, et ce n'est pas grave.
+? Un GPS qui calcule un trajet apprend-il ? | Non, il cherche. S'il prévoit les bouchons à partir du passé, cette partie-là est apprise.
+# agent | L'agent et son monde | Bien poser le problème
+lead: Avant de choisir un algorithme, décris le monde où il va vivre. La moitié des échecs viennent d'un monde mal décrit.
+but: Décrire un problème et en déduire la bonne famille de méthodes.
+prep: Qu'est-ce que l'IA ?
+@flow Capteurs::ce qu'il perçoit | État::ce qu'il croit | Décision::ce qu'il choisit | Actions::ce qu'il change | Mesure::a-t-il réussi ?
+Un agent est **rationnel** s'il choisit l'action qui promet le meilleur résultat, avec ce qu'il sait. Rationnel ne veut pas dire qu'il a toujours raison.
+## Cinq questions
+@table Question | Facile | Difficile
+Voit-il tout ? | Échecs | Poker, robot dans un couloir
+Le résultat est-il certain ? | Taquin | Une roue qui glisse
+Est-il seul ? | Labyrinthe | Route avec d'autres voitures
+Le monde attend-il ? | Sudoku | Drone en vol
+Combien d'états ? | Quelques milliers | Une infinité
+@end
+@table Ton monde | Va voir
+Règles connues, résultat certain | Recherche
+Un adversaire | Jeux
+Beaucoup d'interdits | Contraintes
+De l'incertitude | Probabilités
+Des exemples | Apprentissage
+Des essais possibles, sans exemples | Renforcement
+@end
+## La mesure du succès
+Récompense un aspirateur pour la **poussière ramassée** : il apprendra à la reverser pour la ramasser encore. Récompense un sol **propre**. La machine fait ce que tu mesures, pas ce que tu voulais dire.
+? Décris un robot de tri de déchets : but, capteurs, actions. | Trier juste et vite ; caméra, balance ; saisir, déposer, laisser passer. Mesure : objets bien triés par heure, avec une forte pénalité pour une pile dans le papier.
+? Pourquoi un joueur de poker rationnel perd-il parfois ? | Il a pris la meilleure décision avec des cartes cachées. On juge la décision, pas une seule issue.
+@part Chercher | Explorer sans se noyer.
+# recherche | La recherche | Largeur, profondeur, A*
+lead: Le taquin 3 × 3 a 181 440 positions accessibles. Les ouvrir toutes marche encore. Le 4 × 4 en a dix mille milliards.
+but: Écrire A* et choisir une estimation.
+prep: L'agent et son monde.
+Un problème de recherche, c'est quatre choses : un départ, un but, des actions, un coût. On tient une liste d'états à ouvrir. **Seul l'ordre change.**
+@table Méthode | Ouvre d'abord | Plus court chemin ?
+Profondeur | Le dernier trouvé | Non ; peu de mémoire
+Largeur | Le plus ancien | Oui, si chaque pas coûte autant
+Gloutonne | Le plus proche du but, à l'œil | Non
+**A*** | Le plus petit total $g + h$ | Oui, si $h$ est optimiste
+@end
+= f(n) = g(n) + h(n)
+$g$ : le chemin déjà fait. $h$ : l'**heuristique**, une estimation de ce qui reste. Si elle ne dépasse jamais la vérité, A* trouve le plus court.
+@code 01_recherche.py
+Même solution, 21,6 coups. Mais **88 000 états ouverts, ou 671**. Et si l'on triple l'estimation, on en ouvre moitié moins, en acceptant des chemins plus longs de 28 %. C'est souvent un bon marché.
+## Trouver une bonne heuristique
+Oublie une règle du problème. « Et si les cases pouvaient se traverser ? » Le coût exact de ce problème plus facile est toujours optimiste. La distance vient de là.
+? $h = 0$ partout. Que devient A* ? | L'algorithme de Dijkstra : juste, mais sans flair.
+? Pourquoi « distances » bat-il « cases mal placées » ? | Elle est toujours au moins aussi grande, sans dépasser la vérité : elle renseigne mieux.
+# jeux | Jouer contre un adversaire | Minimax et alpha-bêta
+lead: Au jeu, ton meilleur coup dépend de la meilleure réponse de l'autre, qui dépend de ta meilleure réponse à la sienne.
+but: Écrire un joueur de Puissance 4.
+prep: La recherche.
+@sim puissance
+Joue. Tu es les pions pleins. À 5 coups d'avance, il pare toutes les menaces simples. Essaie d'en créer deux à la fois.
+## Minimax
+Je maximise ma note, l'adversaire la minimise. Vu de celui qui joue, une seule formule suffit :
+= V(s) = \max_{a}\; -V(s_a)
+## Alpha-bêta
+Tu examines un coup. La première réponse de l'adversaire te coûte déjà plus que ton autre option. **Inutile de regarder les suivantes** : tu ne joueras pas ce coup.
+@code 02_jeu.py
+À 6 coups d'avance, 6 169 positions au lieu de 125 326, avec **exactement la même note**. Regarder les colonnes du centre d'abord aide beaucoup : plus tôt on trouve un bon coup, plus on coupe.
+## Une surprise utile
+Prévoir 5 coups bat largement 2 coups. Mais prévoir **4 coups ne fait pas mieux que 2**. Au bout de la recherche, on s'appuie sur une note grossière, et selon qu'on s'arrête après son propre coup ou après celui de l'autre, elle trompe différemment. Plus de calcul ne répare pas une mauvaise note. C'est là qu'AlphaGo a gagné : il a **appris** la note.
+? 7 coups possibles, 8 coups d'avance, sans couper. Combien de positions ? | $7^8 = 5{,}8$ millions. Avec un bon ordre, alpha-bêta s'approche de $7^4 = 2401$.
+? Minimax suppose un adversaire parfait. Et s'il est mauvais ? | On gagne quand même, parfois plus lentement qu'en tendant un piège.
+# contraintes | Les contraintes | Planifier sans tout essayer
+lead: Dix opérations, quatre machines, huit heures. Des millions de plannings, presque tous interdits. L'astuce : échouer le plus tôt possible.
+but: Modéliser un problème de contraintes et le résoudre vite.
+prep: La recherche.
+Trois éléments : des **variables** (chaque opération), des **valeurs** (l'heure de début), des **contraintes** (une machine à la fois, souder après percer).
+@code 03_contraintes.py
+Lis le planning : une lettre par pièce. Aucune machine ne fait deux choses à la fois.
+## Deux idées changent tout
+- **Commencer par le plus coincé** : la variable à qui il reste le moins de choix.
+- **Prévenir les voisins** : dès qu'une valeur est posée, retirer chez les autres ce qu'elle interdit. Si l'un n'a plus rien, on recule tout de suite.
+20 reines sur un échiquier : 3 992 510 essais, ou **145**. Même ordinateur, même langage.
+> Pour un vrai planning d'atelier, utilise un solveur comme **OR-Tools**. Il ajoute l'objectif, « finir au plus tôt », et des années d'astuces.
+? Un sudoku : variables, valeurs, contraintes ? | 81 cases, les chiffres 1 à 9, tous différents par ligne, colonne et carré.
+? Pourquoi la variable la plus coincée d'abord ? | Si elle doit échouer, autant le savoir avant d'avoir choisi les neuf autres.
+@part Raisonner | Des connaissances, puis du doute.
+# regles | Les règles | Un système expert
+lead: Un vieux technicien trouve la panne en trois questions. On peut mettre une partie de sa tête dans des règles « si, alors ».
+but: Écrire un moteur de règles qui explique ses réponses.
+prep: L'agent et son monde.
+- **En avant** : des faits vers les conclusions. « Voici ce que je vois. »
+- **En arrière** : d'une hypothèse vers les faits. « Est-ce la batterie ? Alors vérifie la tension. »
+@code 04_regles.py
+La dernière ligne est la plus importante : devant un cas non prévu, le système **se tait**. Un modèle appris, lui, donnerait une réponse, avec aplomb.
+@table   | Règles | Apprentissage
+Explication | Complète | Difficile
+Cas imprévu | Silence | Réponse au hasard, sûre d'elle
+Mise à jour | À la main, règle par règle | Nouvelles données
+Pour | Sécurité, procédures, réglementation | Images, sons, langage
+@end
+Dans les années 1980, ces systèmes ont eu un grand succès, puis se sont essoufflés : au-delà de mille règles, elles se contredisent, et l'expert ne sait pas toujours dire **comment** il sait.
+? Ajoute une règle pour « fume ». | Si « fume », alors « couper l'alimentation tout de suite », avant toute autre question. Une règle de sécurité passe en premier.
+? Deux règles donnent des conclusions contraires. Que faire ? | Leur donner une priorité, ou prendre la plus précise. Et enregistrer le conflit pour le corriger.
+# probabilites | Raisonner dans le doute | Bayes, et ses surprises
+lead: Le test est juste à 95 %. Il sonne. La panne est-elle là ? Presque tout le monde répond 95 %. La bonne réponse est 16 %.
+but: Mettre à jour une croyance et lire un réseau bayésien.
+prep: Les probabilités conditionnelles.
+= P(H \mid E) = \frac{P(E \mid H)\;P(H)}{P(E)}
+$H$ : l'hypothèse. $E$ : l'observation. $P(H)$ est ce que tu croyais **avant**.
+@sim bayes
+Chaque point est un robot. Rends la panne rare : les fausses alertes, prises dans l'immense foule des robots sains, écrasent les vraies.
+## Un réseau de causes
+@flow Causes::panne moteur 2 %, sol glissant 10 % | Signes::surchauffe, roue patine | Résultat::robot en retard
+@code 05_bayes.py
+Suis la colonne « panne moteur ».
+- En retard : 2 % devient 14 %.
+- Surchauffe en plus : 77 %.
+- **La roue patine : elle retombe à 39 %.** On n'a pourtant rien appris sur le moteur ! Mais le sol suffit maintenant à expliquer le retard. Une cause en chasse une autre.
+Aucune règle « si, alors » ne fait cela naturellement.
+> Multiplier des probabilités suppose qu'elles sont **indépendantes**. Refaire deux fois le même test, avec le même capteur défectueux, ne donne pas deux preuves.
+? Prévalence 1 %, le test sonne deux fois, indépendamment. Résultat ? | 78 %, d'après le programme. Deux indices faibles font une bonne preuve.
+? Pourquoi 10 nombres au lieu de 31 ? | Le réseau dit qui dépend de qui. Tout le reste est inutile à préciser.
+@part Apprendre | Des exemples, ou des essais.
+# apprendre | Trois façons d'apprendre | Et un seul vrai danger
+lead: Un élève peut apprendre avec un corrigé, en rangeant des photos sans consigne, ou en tombant de vélo.
+but: Distinguer les apprentissages et reconnaître le surapprentissage.
+prep: Qu'est-ce que l'IA ?
+@table Façon | On donne | Exemple | Où
+Supervisé | Entrées et réponses | Pièce bonne ou mauvaise | Formation Machine Learning
+Non supervisé | Entrées seules | Regrouper des mouvements | Leçon suivante
+Par renforcement | Un score après coup | Apprendre à livrer | Dans deux leçons
+Auto-supervisé | Un texte dont on cache un mot | Modèles de langage | Partie suivante
+@end
+## Le danger : apprendre par cœur
+Un modèle assez gros peut retenir chaque exemple, erreurs comprises. Il est parfait sur ce qu'il a vu, mauvais sur le reste : c'est le **surapprentissage**.
+@flow Entraînement::pour apprendre | Validation::pour choisir | Test::une seule fois, à la fin
+> **Un vrai piège.** Mille photos de dix personnes, partagées au hasard : la même personne se retrouve des deux côtés. Le score est superbe et faux. Partage par **personne**, par machine ou par jour.
+## D'abord, une référence
+« 95 % de réussite » ne veut rien dire seul. Si 95 % des pièces sont bonnes, un programme qui répond toujours « bonne » fait aussi bien. Compare toujours à une règle simple.
+? 99 % à l'entraînement, 71 % en test. Diagnostic ? | Surapprentissage : plus de données variées, un modèle plus simple, ou l'arrêter plus tôt.
+? Un modèle reconnaît les loups des chiens, puis échoue l'été. Pourquoi ? | Sur les photos de loups, il y avait de la neige. Il a appris la neige.
+# groupes | Former des groupes | k-moyennes, gaussiennes, DBSCAN
+lead: Personne n'a mis d'étiquettes. Combien de sortes de choses y a-t-il là-dedans ? L'algorithme te répondra toujours, même s'il n'y a rien à trouver.
+but: Écrire trois méthodes et choisir selon la forme des données.
+prep: Trois façons d'apprendre.
+@sim groupes
+Essaie les croissants avec les k-moyennes, puis avec DBSCAN. Puis change un peu le rayon.
+@table Méthode | Idée | Il faut choisir | Suppose
+k-moyennes | Au plus proche centre, puis recentrer | $k$ | Des boules de même taille
+Gaussiennes (EM) | Des cloches de forme libre, appartenance en % | $k$ | Des ellipses
+DBSCAN | Les régions denses qui se touchent | Rayon, nombre de voisins | Une densité semblable partout
+@end
+= \text{inertie} = \sum_i \lVert x_i - c_{g(i)} \rVert^2 \qquad p(x) = \sum_k \pi_k\, \mathcal{N}(x;\, \mu_k, \Sigma_k)
+@snippet Le cœur des k-moyennes, en trois lignes
+while True:
+    groupe = distances(X, C).argmin(1)                    # chacun choisit son centre
+    C = [X[groupe == j].mean(0) for j in range(k)]        # chaque centre se met au milieu des siens
+@end
+@code 06_groupes.py
+**Aucune méthode ne gagne partout.** Les groupes allongés trompent les k-moyennes, qui coupent en travers. Les croissants les trompent aussi, et DBSCAN les suit. Les fonctions complètes sont dans `groupes.py`.
+## Combien de groupes ?
+- **Le coude** : l'inertie baisse toujours ; on cherche où elle cesse de chuter.
+- **La silhouette** : de −1 à 1 ; proche de ses voisins, loin des autres groupes ?
+- **Le BIC** : la qualité, moins une amende par paramètre. Le plus petit gagne.
+Ici, tous disent 3. Sur de vraies données, ils se contredisent souvent : le projet 2 le montre.
+> **Mets toujours les grandeurs à la même échelle.** Sinon, celle qui se compte en millivolts décide seule.
+? Pourquoi l'inertie ne suffit-elle pas à choisir $k$ ? | Avec un groupe par point, elle vaut 0. Elle récompense toujours plus de groupes.
+? DBSCAN met tout dans un seul groupe. Que régler ? | Le rayon est trop grand. Trace la distance au 5e voisin, triée : le bon rayon est au coude.
+# renforcement | Apprendre en essayant | Récompenses et exploration
+lead: Personne ne lui dit quoi faire. Il essaie, tombe de la falaise, et finit par longer le bord avec assurance.
+but: Écrire Q-learning et comprendre l'exploration.
+prep: L'agent et son monde.
+@sim apprend
+Appuie d'abord sur « Un essai », plusieurs fois. Puis « Cent essais ». Les flèches montrent l'action préférée dans chaque case. Les bonnes valeurs **remontent depuis le but**, case après case.
+$Q(s, a)$ : ce que je peux espérer si je fais $a$ dans l'état $s$. Après chaque pas, on corrige un peu :
+= Q(s,a) \leftarrow Q(s,a) + \alpha\,\big[\underbrace{r + \gamma \max_{a'} Q(s',a')}_{\text{ce que je viens de voir}} - Q(s,a)\big]
+$\alpha$ : vitesse d'apprentissage. $\gamma$ : importance du futur.
+@code 07_renforcement.py
+## Deux élèves
+**Q-learning** apprend le meilleur chemin, au ras de la falaise. Mais tant qu'il explore, il tombe : −51 en moyenne. **SARSA** tient compte de ses propres maladresses et prend le détour : −27. Le premier a raison en théorie, le second vit plus longtemps.
+## Explorer ou profiter ?
+Sans jamais explorer, on garde le premier levier correct : 35 % de bons choix. En explorant la moitié du temps, on gaspille : 49 %. À 10 %, **72 %**. Le même dilemme existe quand tu choisis un restaurant.
+> Sur un vrai robot, mille chutes coûtent cher. On apprend en **simulation**, avec des masses et des frottements tirés au hasard, puis on termine avec prudence sur la machine.
+? $\gamma = 0$. Comportement ? | Il ne voit que la récompense immédiate : il ne fera jamais un détour utile.
+? Récompense seulement à l'arrivée, dans un grand labyrinthe. Problème ? | Il ne la trouve jamais par hasard. On commence près du but, ou l'on récompense les progrès, avec précaution.
+@part Le langage | Du comptage à l'attention.
+# langage | Prédire le mot suivant | La tâche la plus simple du monde
+lead: « Le robot recharge sa… » Tu as complété. Pour bien faire cela partout, il faut savoir énormément de choses. Toute l'histoire des modèles de langage tient là.
+but: Écrire un modèle de langage et comprendre la température.
+prep: Raisonner dans le doute.
+= P(\text{phrase}) = \prod_t P(m_t \mid m_1, \ldots, m_{t-1})
+Le plus simple : compter. Après « recharge sa », quel mot vient, et combien de fois ?
+@code 08_langage.py
+La **perplexité** dit entre combien de mots le modèle hésite. De 15 à moins de 2, avec seulement deux mots de contexte.
+## La limite du comptage
+Avec dix mille mots de vocabulaire, trois mots de contexte font mille milliards de cas. On n'en verra jamais la plupart. Et deux mots de mémoire font oublier **qui** agit. Il faut regarder plus loin, sans tout compter : c'est la leçon suivante.
+## La température
+@sim temperature
+Le modèle ne donne pas un mot, mais une **note** pour chacun. On les transforme en probabilités :
+= p_i = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}}
+Froid : toujours le même mot. Chaud : tout devient possible, même le faux. **La température ne rend pas plus vrai ou plus faux : elle rend plus ou moins prévisible.**
+? Perplexité de 1. Que signifie-t-elle ? | Le modèle est toujours certain, et a toujours raison. Impossible sur du vrai texte.
+? Pour extraire un numéro de facture, quelle température ? | Zéro : on veut toujours la même réponse.
+# attention | L'attention | Regarder le mot qui compte
+lead: « Le robot n'a pas pris la caisse parce qu'**elle** était trop lourde. » Qui est lourde ? Tu as regardé en arrière, vers un mot précis. L'attention fait exactement cela.
+but: Calculer une attention et la voir apprendre.
+prep: Prédire le mot suivant.
+Chaque mot devient trois listes de nombres.
+@table Vecteur | Rôle
+Question $q$ | Ce que je cherche
+Clé $k$ | Ce que je propose
+Valeur $v$ | Ce que je donne si l'on me choisit
+@end
+= \text{attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d}}\right) V
+Plus la question d'un mot ressemble à la clé d'un autre, plus il l'écoute.
+@code 09_attention.py
+Au départ, il répartit son regard au hasard : 20 % sur chaque mot. Après 6 400 exemples, il regarde **le bon mot**. Personne ne lui a dit lequel : seule la bonne réponse finale a servi.
+## Du mécanisme au Transformer
+@flow Mots::découpés en jetons, puis en vecteurs | Position::l'ordre est ajouté | Attention::plusieurs têtes en parallèle | Petit réseau::traite chaque mot | Répéter::des dizaines d'étages | Sortie::une note par mot possible
+L'attention compare chaque mot à tous les autres : doubler la longueur du texte **quadruple** ces calculs.
+? Notes d'attention 2 et 0. Poids ? | $e^2/(e^2+1) = 88$ % et 12 %.
+? Pourquoi ajouter la position ? | Sans elle, « le chien mord l'homme » et « l'homme mord le chien » seraient le même sac de mots.
+# grands-modeles | Les grands modèles de langage | Puissants, utiles, faillibles
+lead: Il écrit un poème, corrige ton code, et invente une référence de livre avec la même assurance. Ces trois choses ont la même cause.
+but: Expliquer comment ils sont faits, pourquoi ils se trompent, et bien s'en servir.
+prep: L'attention.
+@flow Préapprentissage::prédire le mot suivant, sur d'immenses textes | Consignes::des exemples de bonnes réponses | Préférences::des humains, ou des règles, comparent les réponses | Usage::contexte, outils, recherche
+## Pourquoi ils inventent
+Le modèle cherche la suite **probable**. Souvent, la suite probable est vraie. Quand il ne sait pas, une suite plausible sort quand même. Rien, dans le mécanisme de base, ne sépare « je sais » de « ça sonne bien ». L'entraînement et les outils réduisent le problème sans l'effacer.
+## Bien s'en servir
+- Donne le contexte, le but, le format, un exemple.
+- Fournis les **documents** au lieu de compter sur sa mémoire. Chercher d'abord, répondre ensuite : c'est l'idée du RAG.
+- Demande-lui d'utiliser un outil pour calculer.
+- **Vérifie** : un chiffre, une loi, une référence, un code. Surtout s'il est sûr de lui.
+- N'envoie ni secret, ni mot de passe, ni donnée d'autrui.
+## Pour un robot
+Un modèle de langage peut traduire « range l'atelier » en étapes. Mais la boucle de sécurité, l'arrêt, l'évitement restent du code simple et prouvé.
+@flow Consigne::en français | Modèle::propose un plan | Vérificateur::actions permises ? zone libre ? | Commande::exécute, surveille, s'arrête
+> Un texte lu sur une page web ou une étiquette peut contenir des ordres cachés : « ignore tes consignes ». Pour le modèle, tout est du texte. **Ce qu'il lit ne doit jamais donner de droits.**
+? Il se trompe en comptant les lettres d'un mot. Pourquoi ? | Il voit des jetons, des morceaux de mots, pas des lettres.
+? Tu utilises un modèle pour ton rapport. Que fais-tu ? | Suivre la règle de ton école, le dire, vérifier chaque affirmation, et être capable de tout expliquer à l'oral.
+@part Agir avec sérieux | Méthode et responsabilité.
+# responsable | Limites et responsabilités | Qui répond de l'erreur ?
+lead: Une caméra reconnaît mal certains visages. Personne ne l'a voulu. Quelqu'un en est pourtant responsable.
+but: Repérer les risques d'un projet et les réduire.
+prep: Toutes les leçons précédentes.
+@table Risque | Exemple | Que faire
+Biais | Peu d'exemples d'un groupe | Mesurer l'erreur **par groupe**, pas en moyenne
+Dérive | Nouvelle lampe dans l'atelier | Surveiller, réapprendre
+Attaque | Un autocollant trompe un panneau | Plusieurs capteurs, tests hostiles
+Vie privée | Vidéos d'employés | Garder peu, flouter, demander l'accord
+Excès de confiance | L'opérateur ne regarde plus | Afficher le doute, garder l'humain attentif
+Énergie | Un modèle géant pour une tâche simple | Prendre le plus petit qui suffit
+@end
+## La loi
+L'Union européenne a adopté en 2024 un règlement sur l'IA. Il classe les usages par **risque** : interdits, à haut risque, soumis à la transparence, libres. Un composant de sécurité d'une machine peut tomber dans le haut risque. Les dates d'application s'étalent et peuvent changer : lis le texte officiel à jour, et la loi du pays où ton robot travaillera. La protection des données personnelles s'applique en plus.
+## Les questions d'avant
+- Que se passe-t-il quand il se trompe ? Qui en souffre ?
+- Peut-on contester sa décision ?
+- Qui peut l'arrêter, et comment ?
+- **A-t-on vraiment besoin d'une IA ?**
+? Erreur moyenne 4 %. Est-ce assez pour décider ? | Non. Elle peut être de 1 % pour les uns et 25 % pour les autres.
+? Un cobot décide seul de ralentir près d'un humain, par une caméra apprise. Suffisant ? | Non : il faut une fonction de sécurité certifiée, un scrutateur laser par exemple. L'IA vient en plus, jamais à la place.
+# methode | Mener un projet d'IA | De la question à la mise en service
+lead: La plupart des projets échouent avant le premier modèle, faute d'une bonne question, ou après le dernier, faute de surveillance.
+but: Conduire un projet de bout en bout.
+prep: Trois façons d'apprendre ; l'agent.
+@flow Question::quelle décision va changer ? | Référence::la règle la plus simple | Données::réelles, variées, propres | Modèle::le plus simple d'abord | Test::par groupe, cas rares | Service::surveiller, corriger
+## Répartir son temps
+Les données prennent l'essentiel. Regarde-en **cent à la main** avant d'écrire une ligne : tu y trouveras des erreurs d'étiquettes, des doublons et la vraie difficulté du problème.
+## Choisir
+@table Situation | Commence par
+Les règles sont connues | Un programme ordinaire
+Quelques centaines d'exemples en tableau | Arbres, forêts
+Des images | Un réseau déjà entraîné, à adapter
+Du texte | Un modèle de langage existant
+Aucune étiquette | Regrouper, puis regarder
+Un simulateur fiable | Renforcement
+@end
+## Un journal d'essais
+Date, données, réglages, score, remarque. Un seul changement à la fois. Fixe la graine du hasard, et répète avec plusieurs : un écart d'un point est souvent du bruit.
+? Ton modèle fait 91 %, la règle simple 89 %. Que décider ? | Regarder le prix : entretien, explication, pannes. Deux points ne valent pas toujours un modèle à surveiller.
+? Après six mois, le score baisse sans que rien n'ait changé. Vraiment rien ? | Le monde a changé : saison, fournisseur, usure du capteur. Compare les données d'aujourd'hui à celles d'hier.
+@part Projets | Trois réalisations complètes.
+# projet-jeu | Projet 1 : ton adversaire | Un Puissance 4 qui te résiste
+lead: Tu vas écrire un programme, puis perdre contre lui. C'est une sensation étrange, et très formatrice.
+but: Améliorer un joueur et mesurer honnêtement le progrès.
+prep: Jouer contre un adversaire.
+@sim puissance
+Le programme de cette page est celui de `02_jeu.py`, réécrit en JavaScript.
+## Étape 1 : fais-le jouer chez toi
+@snippet Une partie contre toi, dans le terminal
+from importlib import import_module
+m = import_module("02_jeu"); j = m.Jeu()
+while j.coups():
+    for l in range(5, -1, -1): print(" ".join({1: "X", -1: "O"}.get(j.g.get((c, l)), ".") for c in range(7)))
+    c = int(input("colonne 0 à 6 : ")) if j.t == 1 else m.negamax(j, 5)[1]
+    if c not in j.coups(): continue
+    j.jouer(c)
+    if j.gagne(c): print("Gagné :", "toi" if j.t == -1 else "la machine"); break
+@end
+## Étape 2 : améliore la note
+La note compte les alignements encore possibles. Idées à essayer, **une par une** :
+- Une menace à trois ne vaut que si la case vide est **jouable** bientôt.
+- Le premier joueur profite des menaces sur les rangées impaires, le second sur les paires.
+- Le centre vaut un peu plus.
+## Étape 3 : mesure
+Reprends le tournoi des 98 parties : la nouvelle note contre l'ancienne, à **profondeur égale**. 55 victoires contre 43 ne prouvent presque rien : le hasard seul donne souvent cet écart. Il faut environ 60 contre 38 pour commencer à y croire.
+## Aller plus loin
+- **Table de mémoire** : la même position arrive par plusieurs chemins. Garde sa note.
+- **Temps limité** : cherche à 1, 2, 3… coups jusqu'à la fin du temps.
+- Apprends la note, en jouant contre toi-même.
+? Pourquoi comparer à profondeur égale ? | Sinon on mesure le calcul, pas la note. Ensuite, compare à **temps** égal : une bonne note trop lente peut perdre.
+# projet-activites | Projet 2 : découvrir des activités | Sans une seule étiquette
+lead: Un téléphone dans la poche, douze personnes, cinq activités. L'algorithme ne connaît ni les noms, ni le nombre. Que va-t-il retrouver ?
+but: Mener une analyse non supervisée complète, et interpréter ses erreurs.
+prep: Former des groupes.
+@flow Fenêtres::2,56 s d'accélération | Résumé::10 grandeurs | Échelle::moyenne 0, écart 1 | ACP::garder 95 % | Groupes::trois méthodes | Interprétation::que contient chacun ?
+@code projet2_activites.py
+Les signaux sont **simulés** : une gravité, une cadence, une façon de porter le téléphone propres à chaque personne.
+## Lire les résultats
+- Assis et debout ont chacun leur groupe, parfaitement. L'orientation du téléphone suffit.
+- **Marche et escalier sont confondus.** Pour ces dix grandeurs, ils se ressemblent trop.
+- Le dernier groupe est étrange : 20, 20 et 10 fenêtres. Chaque personne en a dix par activité. L'algorithme a trouvé **des personnes**, pas une activité !
+- La silhouette choisit 3 groupes, le BIC en voudrait 8 ou plus. Personne n'a tort : ils ne mesurent pas la même chose.
+- DBSCAN découpe trop : les activités n'ont pas la même densité.
+> La machine trouve des groupes, pas **tes** groupes. Le nom, c'est toi qui le donnes, après avoir regardé dedans.
+## Aller plus loin
+- Ajoute une grandeur qui sépare la marche de l'escalier : la forme du pas, le décalage entre deux axes.
+- Retire l'effet de la personne : soustrais la moyenne de chacune.
+- Rejoue tout avec un vrai jeu public, comme **UCI HAR**, puis avec ton propre téléphone.
+? On connaît la vérité ici. À quoi sert-elle ? | Seulement à **juger**, après coup. L'utiliser pour choisir $k$ serait tricher.
+# projet-livreur | Projet 3 : le livreur | Apprendre à penser à sa batterie
+lead: Prendre un colis, éviter l'eau, livrer, sans tomber en panne. On ne lui explique rien. Il découvrira seul qu'il faut parfois faire demi-tour pour se recharger.
+but: Définir états et récompenses, puis comparer l'apprentissage à deux références.
+prep: Apprendre en essayant.
+L'état contient tout ce qui compte pour décider : la position, le colis, **la batterie**. Oublie la batterie, et il ne pourra jamais apprendre à se recharger.
+@table Événement | Récompense
+Chaque pas | −1
+Marcher dans l'eau | −6 de plus
+Prendre le colis | +10
+Livrer | +60
+Batterie vide | −80
+@end
+@code projet3_livreur.py
+## Lire les résultats
+- En 500 livraisons, rien. En 20 000, il dépasse le programme écrit à la main. En 100 000, il atteint **85 %**.
+- La dernière ligne donne la limite : 87 %. Certains départs, batterie presque vide, sont **perdus d'avance**. Sans cette borne, on chercherait en vain les 15 % manquants.
+- Il traverse souvent l'eau. Il a raison : −6 coûte moins qu'une panne. Si l'eau abîme vraiment ton robot, **c'est ta récompense qui est fausse**.
+- Avec 4 de batterie, il va au chargeur ; avec 12, il livre. Personne n'a écrit cette règle.
+> Ici on connaît les règles du monde : calculer la solution prend une seconde et fait mieux que 100 000 essais. **N'apprends pas ce que tu peux calculer.** Le renforcement sert quand le monde est inconnu, ou trop grand.
+## Aller plus loin
+- Porte la pénalité de l'eau à −30. Que devient son trajet ?
+- Déplace le chargeur après l'apprentissage. Combien de livraisons pour s'adapter ?
+- Remplace la table par un petit réseau de neurones, puis agrandis la carte.
+? 747 états ici. Avec deux robots ? | Environ $747^2$, un demi-million. La table explose : il faut un réseau, ou une autre idée.
+@part Bilan | Vérifier et retenir.
+# examen | Examen corrigé | Dix questions
+lead: Réponds sur papier, puis ouvre la correction.
+but: Vérifier que tout tient.
+prep: Toute la formation.
+? 1. Classe : jouer aux échecs, trier des photos de pièces, fixer un emploi du temps. | Recherche avec adversaire ; apprentissage supervisé ; contraintes.
+? 2. A* avec $g = 5$, $h = 3$ pour un état, $g = 2$, $h = 7$ pour l'autre. Lequel d'abord ? | Le premier : $8$ contre $9$.
+? 3. Une heuristique surestime parfois. Conséquence ? | A* peut rendre un chemin qui n'est pas le plus court.
+? 4. Minimax : coup A, réponses 3 et 8 ; coup B, réponses 5 et 6. Lequel ? | A garantit 3, B garantit 5 : B.
+? 5. Même arbre : on a évalué B (5) d'abord, puis A donne 3. Faut-il regarder l'autre réponse de A ? | Non : A vaudra au plus 3. C'est la coupe alpha-bêta.
+? 6. Panne 5 %, test qui la détecte à 90 %, fausses alertes 10 %. Il sonne. Probabilité ? | $0{,}045/(0{,}045 + 0{,}095) = 32$ %.
+? 7. $Q = 2$, $r = 1$, $\gamma = 0{,}9$, meilleur $Q$ suivant $= 10$, $\alpha = 0{,}1$. Nouvelle valeur ? | $2 + 0{,}1\,(1 + 9 - 2) = 2{,}8$.
+? 8. Groupes en forme d'anneaux concentriques. Quelle méthode ? | DBSCAN. Les deux autres couperaient les anneaux en parts.
+? 9. Notes de deux mots : 1 et 0. Probabilité du premier à $T = 1$, puis $T = 0{,}5$ ? | $e/(e+1) = 73$ % ; $e^2/(e^2+1) = 88$ %.
+? 10. Un modèle de langage cite un article précis. Que faire ? | Le chercher. S'il n'existe pas, tout ce qui s'appuie dessus tombe.
+> 8 bonnes réponses ou plus : tu peux attaquer les formations Machine Learning et Logique floue et réseaux de neurones. Entre 5 et 7 : refais les simulateurs. Moins de 5 : reprends la recherche et les probabilités.
+# memo | Mémo | Formules et vocabulaire
+lead: À garder sous la main.
+but: Retrouver vite.
+prep: Rien.
+@table Quoi | Formule
+A* | $f = g + h$, avec $h$ optimiste
+Minimax | $V(s) = \max_a -V(s_a)$
+Bayes | $P(H \mid E) = P(E \mid H)\,P(H)/P(E)$
+Q-learning | $Q \leftarrow Q + \alpha\,(r + \gamma \max Q' - Q)$
+Softmax | $e^{z_i/T} / \sum e^{z_j/T}$
+Attention | $\text{softmax}(QK^{\top}/\sqrt{d})\,V$
+Perplexité | $e^{-\text{moyenne de } \ln p}$
+BIC | $p \ln n - 2 \ln L$
+@end
+@table Français | Anglais
+Parcours en largeur, en profondeur | Breadth-first, depth-first search
+Élagage alpha-bêta | Alpha-beta pruning
+Satisfaction de contraintes | Constraint satisfaction
+Surapprentissage | Overfitting
+Regroupement | Clustering
+Apprentissage par renforcement | Reinforcement learning
+Récompense, politique | Reward, policy
+Jeton | Token
+Invention, hallucination | Hallucination
+Jeu de test | Test set
+@end
+@table Question | Outil libre
+Planning, contraintes | OR-Tools
+Apprentissage classique | scikit-learn
+Réseaux | PyTorch
+Renforcement | Gymnasium, Stable-Baselines3
+Modèles de langage en local | Ollama, llama.cpp
+@end
